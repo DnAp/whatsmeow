@@ -32,12 +32,16 @@ type QRChannelItem struct {
 
 	PasskeyRequest      *events.PairPasskeyRequest
 	PasskeyConfirmation *events.PairPasskeyConfirmation
+	// If the item is a pairing code refresh request, this field contains the event.
+	// Call Client.PairPhone again to get a new code.
+	PairCodeRefresh *events.PairCodeRefresh
 }
 
 const QRChannelEventCode = "code"
 const QRChannelEventError = "error"
 const QRChannelEventPasskeyRequest = "passkey-request"
 const QRChannelEventPasskeyResponse = "passkey-confirmation"
+const QRChannelEventPairCodeRefresh = "pair-code-refresh"
 
 // Possible final items in the QR channel. In addition to these, an `error` event may be emitted,
 // in which case the Error field will have the error that occurred during pairing.
@@ -176,6 +180,12 @@ func (qrc *qrChannel) handleEvent(rawEvt any) {
 				Event:               QRChannelEventPasskeyResponse,
 				PasskeyConfirmation: evt,
 			}
+		}
+		return
+	case *events.PairCodeRefresh:
+		qrc.output <- QRChannelItem{
+			Event:           QRChannelEventPairCodeRefresh,
+			PairCodeRefresh: evt,
 		}
 		return
 	case *events.PairPasskeyError:

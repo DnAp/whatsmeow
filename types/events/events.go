@@ -87,6 +87,15 @@ type PairPasskeyConfirmation struct {
 	SkipHandoffUX bool
 }
 
+// PairCodeRefresh is emitted when the server says that the pairing code returned by Client.PairPhone is no longer valid.
+// To continue linking with a phone number, call Client.PairPhone again and show the new code to the user.
+//
+// If ForceManualRefresh is true, the new code should only be requested when the user explicitly asks for it,
+// rather than replacing the code automatically.
+type PairCodeRefresh struct {
+	ForceManualRefresh bool
+}
+
 // QRScannedWithoutMultidevice is emitted when the pairing QR code is scanned, but the phone didn't have multidevice enabled.
 // The same QR code can still be scanned after this event, which means the user can just be told to enable multidevice and re-scan the code.
 type QRScannedWithoutMultidevice struct{}

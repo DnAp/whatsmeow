@@ -23,6 +23,7 @@ import (
 
 	waBinary "go.mau.fi/whatsmeow/binary"
 	"go.mau.fi/whatsmeow/types"
+	"go.mau.fi/whatsmeow/types/events"
 	"go.mau.fi/whatsmeow/util/hkdfutil"
 	"go.mau.fi/whatsmeow/util/keys"
 )
@@ -157,6 +158,38 @@ func (cli *Client) handleCodePairNotification(ctx context.Context, parentNode *w
 			In:  "notification",
 		}
 	}
+	switch stage := node.AttrGetter().OptionalString("stage"); stage {
+	case "primary_hello", "":
+		return cli.handleCodePairPrimaryHello(ctx, &node)
+	case "refresh_code":
+		return cli.handleCodePairRefresh(&node)
+	default:
+		cli.Log.Warnf("Ignoring code pair notification with unknown stage %q", stage)
+		return nil
+	}
+}
+
+// handleCodePairRefresh handles the server telling the companion that the pairing code it's showing is no longer valid.
+func (cli *Client) handleCodePairRefresh(node *waBinary.Node) error {
+	linkCache := cli.phoneLinkingCache.Load()
+	if linkCache == nil {
+		return fmt.Errorf("received code pair refresh notification without a pending pairing")
+	}
+	linkCodePairingRef, _ := node.GetChildByTag("link_code_pairing_ref").Content.([]byte)
+	if string(linkCodePairingRef) != linkCache.pairingRef {
+		return fmt.Errorf("pairing ref mismatch in code pair refresh notification")
+	}
+	if !cli.phoneLinkingCache.CompareAndSwap(linkCache, nil) {
+		// PairPhone was called again while handling the notification, the new code is fine.
+		return nil
+	}
+	forceManual := node.AttrGetter().OptionalBool("force_manual_refresh")
+	cli.Log.Infof("Server requested a new pairing code (force_manual_refresh: %t)", forceManual)
+	cli.dispatchEvent(&events.PairCodeRefresh{ForceManualRefresh: forceManual})
+	return nil
+}
+
+func (cli *Client) handleCodePairPrimaryHello(ctx context.Context, node *waBinary.Node) error {
 	linkCache := cli.phoneLinkingCache.Load()
 	if linkCache == nil {
 		return fmt.Errorf("received code pair notification without a pending pairing")

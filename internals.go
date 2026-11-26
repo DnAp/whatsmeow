@@ -511,6 +511,14 @@ func (int *DangerousInternalClient) HandleCodePairNotification(ctx context.Conte
 	return int.c.handleCodePairNotification(ctx, parentNode)
 }
 
+func (int *DangerousInternalClient) HandleCodePairRefresh(node *waBinary.Node) error {
+	return int.c.handleCodePairRefresh(node)
+}
+
+func (int *DangerousInternalClient) HandleCodePairPrimaryHello(ctx context.Context, node *waBinary.Node) error {
+	return int.c.handleCodePairPrimaryHello(ctx, node)
+}
+
 func (int *DangerousInternalClient) HandleIQ(ctx context.Context, node *waBinary.Node) {
 	int.c.handleIQ(ctx, node)
 }
