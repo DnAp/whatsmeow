@@ -911,6 +911,7 @@ func (cli *Client) handleFrame(ctx context.Context, data []byte, queue chan *waB
 	}
 	if !cli.isKeepAliveNode(node) {
 		cli.recvLog.Debugf("%s", node)
+		cli.tracePairingNode("recv", node)
 	}
 	if node.Tag == "xmlstreamend" {
 		if !cli.isExpectedDisconnect() {
@@ -1021,6 +1022,7 @@ func (cli *Client) sendNodeAndGetData(ctx context.Context, node waBinary.Node) (
 
 	if !cli.isKeepAliveNode(&node) {
 		cli.sendLog.Debugf("%s", &node)
+		cli.tracePairingNode("send", &node)
 	}
 	return payload, sock.SendFrame(ctx, payload)
 }
@@ -1031,6 +1033,7 @@ func (cli *Client) sendNode(ctx context.Context, node waBinary.Node) error {
 }
 
 func (cli *Client) dispatchEvent(evt any) (handlerFailed bool) {
+	cli.tracePairingEvent(evt)
 	cli.eventHandlersLock.RLock()
 	defer func() {
 		cli.eventHandlersLock.RUnlock()
